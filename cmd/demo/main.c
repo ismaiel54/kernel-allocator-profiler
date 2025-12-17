@@ -40,6 +40,10 @@ int main(void) {
     printf("Bytes in use: %zu\n", stats.bytes_in_use);
     printf("Total allocations: %zu\n", stats.total_allocs);
     printf("Total frees: %zu\n", stats.total_frees);
+    printf("Requested bytes total: %zu\n", stats.requested_bytes_total);
+    printf("Allocated bytes total: %zu\n", stats.allocated_bytes_total);
+    printf("Internal fragmentation: %zu bytes\n", stats.internal_fragmentation_bytes);
+    printf("Peak bytes in use: %zu\n", stats.peak_bytes_in_use);
 
     printf("\n=== Leak Report ===\n");
     kap_profiler_dump_leaks(stdout);

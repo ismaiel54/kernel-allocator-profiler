@@ -17,9 +17,13 @@ typedef struct kap_allocator kap_allocator_t;
  * @brief Allocation statistics
  */
 typedef struct {
-    size_t bytes_in_use;    /**< Total bytes currently allocated */
-    size_t total_allocs;    /**< Total number of allocations */
-    size_t total_frees;     /**< Total number of frees */
+    size_t bytes_in_use;              /**< Total bytes currently allocated */
+    size_t total_allocs;              /**< Total number of allocations */
+    size_t total_frees;               /**< Total number of frees */
+    size_t requested_bytes_total;     /**< Total bytes requested by user */
+    size_t allocated_bytes_total;     /**< Total bytes allocated (buddy block sizes) */
+    size_t internal_fragmentation_bytes; /**< Internal fragmentation (allocated - requested) */
+    size_t peak_bytes_in_use;         /**< Peak bytes in use */
 } kap_alloc_stats_t;
 
 /**

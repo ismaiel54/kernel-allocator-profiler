@@ -7,7 +7,7 @@ SRC_DIR = src
 BUILD_DIR = build
 BIN_DIR = bin
 
-ALLOC_SRCS = $(SRC_DIR)/alloc/kap_allocator.c
+ALLOC_SRCS = $(SRC_DIR)/alloc/kap_allocator_default.c $(SRC_DIR)/alloc/buddy.c
 PROF_SRCS = $(SRC_DIR)/prof/kap_profiler.c
 UTIL_SRCS = $(SRC_DIR)/util/kap_time.c $(SRC_DIR)/util/kap_hash.c
 

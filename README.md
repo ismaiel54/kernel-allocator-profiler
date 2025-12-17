@@ -120,14 +120,15 @@ Convenience macros (automatically capture file/line):
 
 ## Current Status (Phase 1)
 
-Phase 1 implements:
-- Minimal allocator library wrapping malloc/free/realloc/calloc
-- Basic instrumentation layer with leak detection
-- Hash table-based allocation tracking
-- Double-free detection
-- Unknown pointer free detection
-- Thread-safe profiling (pthread mutex)
-- Demo program and unit tests
+Phase 1: MVP allocator + profiler (completed)
+- Added a minimal allocator library wrapping malloc/free/realloc/calloc
+- Implemented an instrumentation layer with leak detection
+- Implemented hash table–based tracking of active allocations
+- Added double-free detection and unknown-pointer free detection
+- Implemented thread-safe profiling via a pthread mutex
+- Created a demo program and a minimal unit test suite
+- Added a Makefile build system with test, format, and sanitize targets
+- Updated the README with build/run instructions and a roadmap
 
 ## Roadmap
 
