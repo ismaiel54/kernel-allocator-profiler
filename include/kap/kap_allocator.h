@@ -24,6 +24,11 @@ typedef struct {
     size_t allocated_bytes_total;     /**< Total bytes allocated (buddy block sizes) */
     size_t internal_fragmentation_bytes; /**< Internal fragmentation (allocated - requested) */
     size_t peak_bytes_in_use;         /**< Peak bytes in use */
+    size_t slab_bytes_committed;      /**< Bytes committed for slabs */
+    size_t slab_objects_in_use;      /**< Slab objects currently in use */
+    size_t slab_objects_free;        /**< Free slab objects available */
+    size_t slab_waste_bytes;         /**< Slab waste bytes */
+    size_t bytes_committed;           /**< Total bytes committed (buddy + slabs) */
 } kap_alloc_stats_t;
 
 /**

@@ -132,15 +132,18 @@ Phase 1: MVP allocator + profiler (completed)
 
 ## Roadmap
 
-### Phase 2: Buddy Allocator
-- Implement buddy allocator algorithm
+### Phase 2: Buddy Allocator (completed)
+- Implemented buddy allocator algorithm
 - Power-of-two block management
 - Fragmentation metrics
 
-### Phase 3: Slab Allocator
-- Implement slab allocator for fixed-size allocations
-- Object cache management
-- Per-CPU caches
+### Phase 3: Slab Allocator (completed)
+- Implemented slab allocator for fixed-size allocations (up to 2048 bytes)
+- Size classes: 16, 32, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048
+- Object cache management per size class
+- Slab states: EMPTY, PARTIAL, FULL
+- Automatic routing: small allocations use slab, large use buddy
+- Slab statistics and waste tracking
 
 ### Phase 4: Per-Thread Arenas
 - Thread-local allocation arenas

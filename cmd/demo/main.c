@@ -24,6 +24,7 @@ int main(void) {
     void* ptr2 = kap_malloc(alloc, 200);
     void* ptr3 = kap_calloc(alloc, 10, sizeof(int));
     void* ptr4 = kap_malloc(alloc, 50);
+    void* ptr5 = kap_malloc(alloc, 3000);
 
     printf("Freeing some blocks...\n");
     kap_free(alloc, ptr1);
@@ -34,6 +35,7 @@ int main(void) {
 
     printf("Intentionally leaking ptr4...\n");
     (void)ptr4;
+    printf("Large allocation (buddy): %p\n", ptr5);
 
     kap_alloc_stats_t stats = kap_allocator_stats(alloc);
     printf("\n=== Allocator Statistics ===\n");
@@ -44,6 +46,12 @@ int main(void) {
     printf("Allocated bytes total: %zu\n", stats.allocated_bytes_total);
     printf("Internal fragmentation: %zu bytes\n", stats.internal_fragmentation_bytes);
     printf("Peak bytes in use: %zu\n", stats.peak_bytes_in_use);
+    printf("\n=== Slab Statistics ===\n");
+    printf("Slab bytes committed: %zu\n", stats.slab_bytes_committed);
+    printf("Slab objects in use: %zu\n", stats.slab_objects_in_use);
+    printf("Slab objects free: %zu\n", stats.slab_objects_free);
+    printf("Slab waste bytes: %zu\n", stats.slab_waste_bytes);
+    printf("Total bytes committed: %zu\n", stats.bytes_committed);
 
     printf("\n=== Leak Report ===\n");
     kap_profiler_dump_leaks(stdout);

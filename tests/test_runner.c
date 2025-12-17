@@ -189,6 +189,122 @@ static void test_stats_fragmentation(void) {
     kap_allocator_destroy(alloc);
 }
 
+static void test_slab_size_class_routing(void) {
+    kap_profiler_reset();
+    kap_profiler_enable();
+
+    kap_allocator_t* alloc = kap_allocator_create_default();
+    void* ptr1 = kap_malloc(alloc, 15);
+    void* ptr2 = kap_malloc(alloc, 16);
+    void* ptr3 = kap_malloc(alloc, 17);
+    void* ptr4 = kap_malloc(alloc, 2048);
+    void* ptr5 = kap_malloc(alloc, 2049);
+
+    ASSERT(ptr1 != NULL, "slab routing: size 15");
+    ASSERT(ptr2 != NULL, "slab routing: size 16");
+    ASSERT(ptr3 != NULL, "slab routing: size 17");
+    ASSERT(ptr4 != NULL, "slab routing: size 2048");
+    ASSERT(ptr5 != NULL, "slab routing: size 2049 (buddy)");
+
+    kap_free(alloc, ptr1);
+    kap_free(alloc, ptr2);
+    kap_free(alloc, ptr3);
+    kap_free(alloc, ptr4);
+    kap_free(alloc, ptr5);
+    kap_allocator_destroy(alloc);
+}
+
+static void test_slab_reuse(void) {
+    kap_profiler_reset();
+    kap_profiler_enable();
+
+    kap_allocator_t* alloc = kap_allocator_create_default();
+    void* ptrs[10];
+    for (int i = 0; i < 10; i++) {
+        ptrs[i] = kap_malloc(alloc, 100);
+        ASSERT(ptrs[i] != NULL, "slab reuse: allocation");
+    }
+
+    for (int i = 0; i < 10; i++) {
+        kap_free(alloc, ptrs[i]);
+    }
+
+    for (int i = 0; i < 10; i++) {
+        ptrs[i] = kap_malloc(alloc, 100);
+        ASSERT(ptrs[i] != NULL, "slab reuse: reallocation");
+    }
+
+    for (int i = 0; i < 10; i++) {
+        kap_free(alloc, ptrs[i]);
+    }
+
+    kap_allocator_destroy(alloc);
+}
+
+static void test_slab_exhaustion(void) {
+    kap_profiler_reset();
+    kap_profiler_enable();
+
+    kap_allocator_t* alloc = kap_allocator_create_default();
+    void* ptrs[200];
+    int success_count = 0;
+
+    for (int i = 0; i < 200; i++) {
+        ptrs[i] = kap_malloc(alloc, 100);
+        if (ptrs[i] != NULL) {
+            success_count++;
+        }
+    }
+
+    ASSERT(success_count > 100, "slab exhaustion: many allocations succeed");
+
+    for (int i = 0; i < success_count; i++) {
+        kap_free(alloc, ptrs[i]);
+    }
+
+    kap_allocator_destroy(alloc);
+}
+
+static void test_realloc_slab_transitions(void) {
+    kap_profiler_reset();
+    kap_profiler_enable();
+
+    kap_allocator_t* alloc = kap_allocator_create_default();
+    void* ptr1 = kap_malloc(alloc, 100);
+    ASSERT(ptr1 != NULL, "realloc transition: small allocation");
+
+    void* ptr2 = kap_realloc(alloc, ptr1, 100);
+    ASSERT(ptr2 == ptr1, "realloc transition: same size class");
+
+    void* ptr3 = kap_realloc(alloc, ptr2, 3000);
+    ASSERT(ptr3 != NULL, "realloc transition: slab to buddy");
+    ASSERT(ptr3 != ptr2, "realloc transition: pointer changed");
+
+    void* ptr4 = kap_realloc(alloc, ptr3, 100);
+    ASSERT(ptr4 != NULL, "realloc transition: buddy to slab");
+
+    kap_free(alloc, ptr4);
+    kap_allocator_destroy(alloc);
+}
+
+static void test_slab_stats(void) {
+    kap_profiler_reset();
+    kap_profiler_enable();
+
+    kap_allocator_t* alloc = kap_allocator_create_default();
+    void* ptr = kap_malloc(alloc, 100);
+
+    ASSERT(ptr != NULL, "slab stats: allocation");
+
+    kap_alloc_stats_t stats = kap_allocator_stats(alloc);
+    ASSERT(stats.slab_bytes_committed > 0, "slab stats: bytes committed > 0");
+    ASSERT(stats.slab_objects_in_use > 0, "slab stats: objects in use > 0");
+    ASSERT(stats.bytes_committed > 0, "slab stats: total committed > 0");
+
+    kap_free(alloc, ptr);
+    kap_allocator_destroy(alloc);
+}
+
 int main(void) {
     printf("=== Running Tests ===\n\n");
 
@@ -209,6 +325,16 @@ int main(void) {
     test_invalid_free();
     printf("\n");
     test_stats_fragmentation();
+    printf("\n");
+    test_slab_size_class_routing();
+    printf("\n");
+    test_slab_reuse();
+    printf("\n");
+    test_slab_exhaustion();
+    printf("\n");
+    test_realloc_slab_transitions();
+    printf("\n");
+    test_slab_stats();
 
     printf("\n=== Test Summary ===\n");
     printf("Tests run: %d\n", tests_run);
