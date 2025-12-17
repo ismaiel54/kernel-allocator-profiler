@@ -30,6 +30,25 @@ void kap_profiler_dump_leaks(FILE* out);
 void kap_profiler_reset(void);
 
 /**
+ * @brief Dump lifetime statistics
+ * @param out Output stream
+ * @param top_n Number of top allocations to show (0 for all)
+ */
+void kap_profiler_dump_lifetimes(FILE* out, size_t top_n);
+
+/**
+ * @brief Dump heap state to file
+ * @param out Output stream
+ */
+void kap_profiler_dump_heap(FILE* out);
+
+/**
+ * @brief Dump flamegraph-style output
+ * @param out Output stream
+ */
+void kap_profiler_dump_flamegraph(FILE* out);
+
+/**
  * @brief Record an allocation
  * @param ptr Pointer to allocated memory
  * @param size Size in bytes

@@ -6,6 +6,7 @@
 #ifndef KAP_HASH_H
 #define KAP_HASH_H
 
+#include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -17,7 +18,12 @@ typedef struct kap_allocation_record {
     size_t size;
     const char* file;
     int line;
-    uint64_t timestamp;
+    uint64_t alloc_timestamp;
+    uint64_t free_timestamp;
+    uint64_t lifetime;
+    pthread_t thread_id;
+    void* stack_trace[16];
+    int stack_depth;
     struct kap_allocation_record* next;
 } kap_allocation_record_t;
 

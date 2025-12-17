@@ -8,12 +8,13 @@
 #include "buddy.h"
 #include "slab.h"
 #include "size_classes.h"
+#include "arena.h"
 #include <stdlib.h>
 #include <string.h>
 
 struct kap_allocator {
     kap_buddy_t* buddy;
-    kap_slab_cache_t* slab_cache;
+    kap_slab_cache_t* global_slab_cache;
     size_t total_allocs;
     size_t total_frees;
 };
@@ -30,8 +31,8 @@ kap_allocator_t* kap_allocator_create_default(void) {
         return NULL;
     }
 
-    alloc->slab_cache = kap_slab_cache_create(alloc->buddy);
-    if (!alloc->slab_cache) {
+    alloc->global_slab_cache = kap_slab_cache_create(alloc->buddy);
+    if (!alloc->global_slab_cache) {
         kap_buddy_destroy(alloc->buddy);
         free(alloc);
         return NULL;
@@ -45,8 +46,9 @@ kap_allocator_t* kap_allocator_create_default(void) {
 
 void kap_allocator_destroy(kap_allocator_t* alloc) {
     if (alloc) {
-        if (alloc->slab_cache) {
-            kap_slab_cache_destroy(alloc->slab_cache);
+        kap_arena_destroy_current_thread();
+        if (alloc->global_slab_cache) {
+            kap_slab_cache_destroy(alloc->global_slab_cache);
         }
         if (alloc->buddy) {
             kap_buddy_destroy(alloc->buddy);
@@ -88,7 +90,12 @@ void* kap_malloc(kap_allocator_t* alloc, size_t size) {
 
     void* ptr = NULL;
     if (kap_size_class_use_slab(size)) {
-        ptr = kap_slab_alloc(alloc->slab_cache, size);
+        kap_arena_t* arena = kap_arena_get_current(alloc->buddy);
+        if (arena) {
+            ptr = kap_arena_alloc(arena, size);
+        } else {
+            ptr = kap_slab_alloc(alloc->global_slab_cache, size);
+        }
     } else {
         ptr = kap_buddy_alloc(alloc->buddy, size);
     }
@@ -109,7 +116,12 @@ void* kap_calloc(kap_allocator_t* alloc, size_t n, size_t size) {
     size_t total = n * size;
     void* ptr = NULL;
     if (kap_size_class_use_slab(total)) {
-        ptr = kap_slab_alloc(alloc->slab_cache, total);
+        kap_arena_t* arena = kap_arena_get_current(alloc->buddy);
+        if (arena) {
+            ptr = kap_arena_alloc(arena, total);
+        } else {
+            ptr = kap_slab_alloc(alloc->global_slab_cache, total);
+        }
         if (ptr) {
             memset(ptr, 0, total);
         }
@@ -162,7 +174,12 @@ void* kap_realloc(kap_allocator_t* alloc, void* ptr, size_t size) {
 
     void* new_ptr = NULL;
     if (new_is_slab) {
-        new_ptr = kap_slab_alloc(alloc->slab_cache, size);
+        kap_arena_t* arena = kap_arena_get_current(alloc->buddy);
+        if (arena) {
+            new_ptr = kap_arena_alloc(arena, size);
+        } else {
+            new_ptr = kap_slab_alloc(alloc->global_slab_cache, size);
+        }
     } else {
         new_ptr = kap_buddy_alloc(alloc->buddy, size);
     }
@@ -178,7 +195,12 @@ void* kap_realloc(kap_allocator_t* alloc, void* ptr, size_t size) {
 
     kap_profiler_record_free(ptr, __FILE__, __LINE__);
     if (old_is_slab) {
-        kap_slab_free(alloc->slab_cache, ptr);
+        kap_arena_t* arena = kap_arena_get_current(alloc->buddy);
+        if (arena) {
+            kap_arena_free(arena, ptr);
+        } else {
+            kap_slab_free(alloc->global_slab_cache, ptr);
+        }
     } else {
         kap_buddy_free(alloc->buddy, ptr);
     }
@@ -198,7 +220,12 @@ void kap_free(kap_allocator_t* alloc, void* ptr) {
     kap_profiler_record_free(ptr, __FILE__, __LINE__);
     int freed = 0;
     if (is_slab_allocation(ptr)) {
-        freed = (kap_slab_free(alloc->slab_cache, ptr) == 0);
+        kap_arena_t* arena = kap_arena_get_current(alloc->buddy);
+        if (arena) {
+            freed = (kap_arena_free(arena, ptr) == 0);
+        } else {
+            freed = (kap_slab_free(alloc->global_slab_cache, ptr) == 0);
+        }
     } else {
         freed = (kap_buddy_free(alloc->buddy, ptr) == 0);
     }
@@ -224,7 +251,7 @@ kap_alloc_stats_t kap_allocator_stats(kap_allocator_t* alloc) {
         size_t slab_in_use = 0;
         size_t slab_free = 0;
         size_t slab_waste = 0;
-        kap_slab_stats(alloc->slab_cache, &slab_committed, &slab_in_use,
+        kap_slab_stats(alloc->global_slab_cache, &slab_committed, &slab_in_use,
                       &slab_free, &slab_waste);
         
         stats.requested_bytes_total = buddy_requested;

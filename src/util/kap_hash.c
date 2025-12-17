@@ -70,11 +70,16 @@ int kap_hash_table_insert(kap_hash_table_t* ht, void* ptr, size_t size,
         return -1;
     }
 
+    memset(rec, 0, sizeof(kap_allocation_record_t));
     rec->ptr = ptr;
     rec->size = size;
     rec->file = file;
     rec->line = line;
-    rec->timestamp = timestamp;
+    rec->alloc_timestamp = timestamp;
+    rec->free_timestamp = 0;
+    rec->lifetime = 0;
+    rec->thread_id = pthread_self();
+    rec->stack_depth = 0;
     rec->next = ht->buckets[idx];
     ht->buckets[idx] = rec;
     ht->entry_count++;

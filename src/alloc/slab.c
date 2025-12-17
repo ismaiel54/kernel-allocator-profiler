@@ -23,6 +23,7 @@ typedef struct {
     uint8_t size_class;
     size_t requested_size;
     void* slab_ptr;
+    pthread_t owner_thread;
 } kap_alloc_header_t;
 
 /**
@@ -134,6 +135,7 @@ static void* alloc_from_slab(kap_slab_t* slab) {
     header->size_class = slab->size_class;
     header->requested_size = slab->object_size;
     header->slab_ptr = slab;
+    header->owner_thread = pthread_self();
 
     void* user_ptr = (char*)obj + sizeof(kap_alloc_header_t);
     slab->in_use_objects++;

@@ -7,7 +7,7 @@ SRC_DIR = src
 BUILD_DIR = build
 BIN_DIR = bin
 
-ALLOC_SRCS = $(SRC_DIR)/alloc/kap_allocator_default.c $(SRC_DIR)/alloc/buddy.c $(SRC_DIR)/alloc/slab.c $(SRC_DIR)/alloc/size_classes.c
+ALLOC_SRCS = $(SRC_DIR)/alloc/kap_allocator_default.c $(SRC_DIR)/alloc/buddy.c $(SRC_DIR)/alloc/slab.c $(SRC_DIR)/alloc/size_classes.c $(SRC_DIR)/alloc/arena.c
 PROF_SRCS = $(SRC_DIR)/prof/kap_profiler.c
 UTIL_SRCS = $(SRC_DIR)/util/kap_time.c $(SRC_DIR)/util/kap_hash.c
 
@@ -58,6 +58,9 @@ format:
 	else \
 		echo "clang-format not found, skipping format"; \
 	fi
+
+stacks: CFLAGS += -DKAP_ENABLE_STACKS
+stacks: clean all
 
 sanitize: CFLAGS += -fsanitize=address -fsanitize=undefined
 sanitize: clean all
